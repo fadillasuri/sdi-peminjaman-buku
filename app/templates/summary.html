@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan - Peminjaman Buku{% endblock %}
+{% block content %}
+{% set pct = (s.pinjaman_aktif * 100 / s.stok_total) if s.stok_total else 0 %}
+<h1>Ringkasan</h1>
+<p class="lead">Kondisi koleksi saat ini, dihitung langsung dari data peminjaman.</p>
+<section class="panel" aria-labelledby="stok-judul">
+  <h2 id="stok-judul">Stok eksemplar</h2>
+  <p class="stock-line"><strong>{{ s.pinjaman_aktif }}</strong> dari <strong>{{ s.stok_total }}</strong> eksemplar sedang dipinjam.</p>
+  <div class="bar" role="img" aria-label="{{ s.pinjaman_aktif }} dipinjam, {{ s.stok_tersedia }} tersedia">
+    <div class="out" style="width: {{ pct }}%"></div>
+  </div>
+  <div class="legend">
+    <span><i style="background: var(--brass)"></i>Dipinjam</span>
+    <span><i style="background: var(--ok)"></i>Tersedia</span>
+  </div>
+  <dl class="facts">
+    <dt>Judul di katalog</dt><dd>{{ s.judul }}</dd>
+    <dt>Total eksemplar</dt><dd>{{ s.stok_total }}</dd>
+    <dt>Sedang dipinjam</dt><dd>{{ s.pinjaman_aktif }}</dd>
+    <dt>Tersedia untuk dipinjam</dt><dd>{{ s.stok_tersedia }}</dd>
+    <dt>Sudah dikembalikan</dt><dd>{{ s.sudah_kembali }}</dd>
+  </dl>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Katalog buku</h1>
+<p class="lead">Pilih buku, isi nama peminjam, lalu tekan Pinjam. Titik terisi menunjukkan eksemplar yang masih tersedia.</p>
+<ul class="shelf">
+{% for b in books %}
+  <li class="book" style="--spine: var(--s{{ b.id % 6 }})">
+    <h2>{{ b.title }}</h2>
+    <p class="author">{{ b.author }}</p>
+    <div class="copies">
+      <span class="pips" aria-hidden="true">
+        {% for i in range(b.stock_total) %}<span class="pip {{ 'on' if i < b.available }}"></span>{% endfor %}
+      </span>
+      {% if b.available > 0 %}
+        <span>{{ b.available }} dari {{ b.stock_total }} tersedia</span>
+      {% else %}
+        <span class="none">Semua eksemplar sedang dipinjam</span>
+      {% endif %}
+    </div>
+    <form class="borrow" method="post" action="/loans">
+      <input type="hidden" name="book_id" value="{{ b.id }}">
+      <label class="sr-only" for="borrower-{{ b.id }}">Nama peminjam untuk {{ b.title }}</label>
+      <input type="text" id="borrower-{{ b.id }}" name="borrower" placeholder="Nama peminjam" maxlength="60" required>
+      <button type="submit" {% if b.available == 0 %}disabled{% endif %}>Pinjam</button>
+    </form>
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

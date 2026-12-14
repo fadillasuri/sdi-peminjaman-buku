@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Peminjaman - Peminjaman Buku{% endblock %}
+{% block content %}
+<h1>Daftar peminjaman</h1>
+<p class="lead">Semua catatan peminjaman, terbaru di atas. Waktu ditampilkan dalam UTC.</p>
+<div class="table-wrap">
+{% if loans %}
+<table>
+  <thead>
+    <tr><th>Buku</th><th>Peminjam</th><th>Dipinjam</th><th>Dikembalikan</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr>
+  </thead>
+  <tbody>
+  {% for l in loans %}
+    <tr>
+      <td><span class="title">{{ l.title }}</span></td>
+      <td data-label="Peminjam">{{ l.borrower }}</td>
+      <td data-label="Dipinjam">{{ l.borrowed_at[:16].replace('T', ' ') }}</td>
+      <td data-label="Dikembalikan">{{ l.returned_at[:16].replace('T', ' ') if l.returned_at else '-' }}</td>
+      <td><span class="badge {{ l.status }}">{{ 'Dipinjam' if l.status == 'active' else 'Dikembalikan' }}</span></td>
+      <td class="act">
+        {% if l.status == 'active' %}
+        <form method="post" action="/loans/{{ l.id }}/return">
+          <button type="submit" class="ghost">Kembalikan</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">Belum ada peminjaman. <a href="/">Pilih buku di Katalog</a> untuk memulai.</div>
+{% endif %}
+</div>
+{% endblock %}

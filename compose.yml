@@ -1,0 +1,19 @@
+# Satu file Compose dipakai untuk staging dan production demo.
+# Perbedaan environment HANYA lewat nama proyek (-p) dan file env (--env-file):
+#   nama proyek -> nama container, network, dan volume terpisah
+#   file env    -> port, APP_ENV, secret, dan image
+services:
+  app:
+    image: ${APP_IMAGE:?isi APP_IMAGE di file env}
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:?isi HOST_PORT di file env}:8000"
+    environment:
+      APP_ENV: ${APP_ENV:?isi APP_ENV di file env}
+      APP_SECRET: ${APP_SECRET:?isi APP_SECRET di file env}
+      DB_PATH: /data/app.db
+    volumes:
+      - data:/data
+
+volumes:
+  data:

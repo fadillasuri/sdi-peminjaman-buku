@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Peminjaman Buku{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <div class="topline">
+      <div class="brand">Perpustakaan Kampus<small>Peminjaman buku</small></div>
+      <span class="env env-{{ config.APP_ENV }}" title="Environment yang sedang berjalan">{{ config.APP_ENV }}</span>
+    </div>
+    <nav class="tabs" aria-label="Menu utama">
+      <a href="/" {% if request.endpoint == 'main.catalog' %}aria-current="page"{% endif %}>Katalog</a>
+      <a href="/loans" {% if request.endpoint == 'main.loans' %}aria-current="page"{% endif %}>Peminjaman</a>
+      <a href="/summary" {% if request.endpoint == 'main.summary_page' %}aria-current="page"{% endif %}>Ringkasan</a>
+    </nav>
+  </div>
+</header>
+<main>
+  {% if notice %}<div class="note" role="status">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer>Versi {{ config.APP_VERSION }} &middot; request_id {{ g.request_id }}</footer>
+</body>
+</html>
