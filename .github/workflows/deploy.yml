@@ -1,0 +1,58 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Referensi image lengkap dengan digest
+        required: true
+        type: string
+      version:
+        description: Versi yang diharapkan pada /version
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Referensi image lengkap dengan digest (ghcr.io/...@sha256:...)
+        required: true
+        type: string
+      version:
+        description: Versi yang diharapkan pada /version (misalnya 1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    name: deploy-staging
+    runs-on: [self-hosted, windows]
+    environment: staging
+    env:
+      IMAGE: ${{ inputs.image }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy ke staging dan smoke test
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Target staging -Image "%IMAGE%" -ExpectedVersion "%VERSION%"
+
+  production:
+    name: deploy-production
+    needs: staging
+    runs-on: [self-hosted, windows]
+    environment: production
+    env:
+      IMAGE: ${{ inputs.image }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Promosikan image yang sama ke production demo
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Target production -Image "%IMAGE%" -ExpectedVersion "%VERSION%"
