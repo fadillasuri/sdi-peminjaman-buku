@@ -30,6 +30,9 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/${{ github.repository }}
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,7 +66,9 @@ jobs:
             ${{ env.IMAGE }}:sha-${{ steps.meta.outputs.sha }}
 
       - name: Catat digest
+        id: ref
         run: |
+          echo "image=${IMAGE}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
           {
             echo "### Image terbit"
             echo ""
@@ -78,3 +83,12 @@ jobs:
         with:
           name: image-ref
           path: image-ref.txt
+
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      image: ${{ needs.build.outputs.image }}
+      version: ${{ needs.build.outputs.version }}
