@@ -82,3 +82,8 @@ def test_form_error_is_shown_in_page(client):
 
 def test_static_css_served(client):
     assert client.get("/static/style.css").status_code == 200
+
+
+def test_sengaja_gagal():
+    assert 1 == 2, 'simulasi tes gagal untuk demo CI'
+
