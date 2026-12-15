@@ -1,0 +1,78 @@
+
+name: Rollback Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        description: Versi staging yang harus aktif setelah rollback
+        required: true
+        default: "1.2.0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback-test:
+    name: Test automatic rollback (staging only)
+    runs-on: [self-hosted, windows]
+    environment: staging
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Trigger deployment failure and verify rollback
+        shell: powershell
+        env:
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+        run: |
+          $invalidImage = "ghcr.io/fadillasuri/sdi-peminjaman-buku:rollback-test-invalid"
+
+          Write-Host "=== Memulai pengujian rollback staging ==="
+          Write-Host "Image uji: $invalidImage"
+
+          $output = & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 `
+            -Target staging `
+            -Image $invalidImage `
+            -ExpectedVersion "rollback-test" 2>&1 | Out-String
+
+          Write-Host $output
+
+          if ($LASTEXITCODE -eq 0) {
+            throw "Pengujian tidak sesuai skenario: image invalid justru berhasil di-deploy."
+          }
+
+          if ($output -notmatch "ROLLBACK OK:") {
+            throw "Rollback tidak berhasil. Periksa log deployment."
+          }
+
+          $envFile = "C:\perpus-deploy\.env.staging"
+          $portLine = Select-String -Path $envFile -Pattern '^HOST_PORT=(\d+)\s*$'
+
+          if (-not $portLine) {
+            throw "HOST_PORT tidak ditemukan."
+          }
+
+          $port = $portLine.Matches[0].Groups[1].Value
+          $result = Invoke-RestMethod "http://localhost:$port/version"
+
+          Write-Host "=== Verifikasi setelah rollback ==="
+          Write-Host "Versi aktif: $($result.version)"
+          Write-Host "Commit aktif: $($result.commit)"
+          Write-Host "Environment: $($result.environment)"
+
+          if ($result.version -ne $env:EXPECTED_VERSION) {
+            throw "Versi setelah rollback tidak sesuai."
+          }
+
+          if ($result.environment -ne "staging") {
+            throw "Environment bukan staging."
+          }
+
+          Write-Host "ROLLBACK TEST BERHASIL"
