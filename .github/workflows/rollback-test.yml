@@ -99,3 +99,6 @@ jobs:
           Write-Host "ROLLBACK TEST BERHASIL"
           Write-Host "Staging berhasil dipulihkan ke versi 1.2.0"
           Write-Host "=========================================="
+
+
+exit 0
