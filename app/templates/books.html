@@ -1,29 +1,477 @@
+
 {% extends "base.html" %}
+
+{% block title %}Katalog Buku | Perpustakaan Kampus{% endblock %}
+
 {% block content %}
-<h1>Katalog buku</h1>
-<p class="lead">Pilih buku, isi nama peminjam, lalu tekan Pinjam. Titik terisi menunjukkan eksemplar yang masih tersedia.</p>
-<ul class="shelf">
-{% for b in books %}
-  <li class="book" style="--spine: var(--s{{ b.id % 6 }})">
-    <h2>{{ b.title }}</h2>
-    <p class="author">{{ b.author }}</p>
-    <div class="copies">
-      <span class="pips" aria-hidden="true">
-        {% for i in range(b.stock_total) %}<span class="pip {{ 'on' if i < b.available }}"></span>{% endfor %}
-      </span>
-      {% if b.available > 0 %}
-        <span>{{ b.available }} dari {{ b.stock_total }} tersedia</span>
-      {% else %}
-        <span class="none">Semua eksemplar sedang dipinjam</span>
-      {% endif %}
+
+{% set total_titles = books|length %}
+{% set total_copies = books|sum(attribute='stock_total') %}
+{% set available_copies = books|sum(attribute='available') %}
+{% set borrowed_copies = total_copies - available_copies %}
+
+<!-- =========================
+     HERO SECTION
+========================= -->
+<section class="catalog-hero">
+
+  <div class="hero-content">
+    <span class="hero-eyebrow">
+      <span class="hero-dot"></span>
+      DIGITAL CAMPUS LIBRARY
+    </span>
+
+    <h1>
+      Temukan buku,<br>
+      <span>perluas wawasanmu.</span>
+    </h1>
+
+    <p>
+      Jelajahi koleksi perpustakaan kampus dan temukan
+      referensi terbaik untuk mendukung perjalanan akademikmu.
+    </p>
+
+    <a href="#book-catalog" class="hero-button">
+      Jelajahi koleksi
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+
+  <div class="hero-decoration" aria-hidden="true">
+    <div class="hero-book hero-book-one">
+      <span>KNOWLEDGE</span>
+      <strong>01</strong>
+      <small>Learn something new.</small>
     </div>
-    <form class="borrow" method="post" action="/loans">
-      <input type="hidden" name="book_id" value="{{ b.id }}">
-      <label class="sr-only" for="borrower-{{ b.id }}">Nama peminjam untuk {{ b.title }}</label>
-      <input type="text" id="borrower-{{ b.id }}" name="borrower" placeholder="Nama peminjam" maxlength="60" required>
-      <button type="submit" {% if b.available == 0 %}disabled{% endif %}>Pinjam</button>
-    </form>
-  </li>
-{% endfor %}
-</ul>
+
+    <div class="hero-book hero-book-two">
+      <span>DISCOVERY</span>
+      <strong>02</strong>
+      <small>Explore your world.</small>
+    </div>
+
+    <div class="hero-book hero-book-three">
+      <span>INSPIRATION</span>
+      <strong>03</strong>
+      <small>Ideas start here.</small>
+    </div>
+  </div>
+
+  <div class="hero-watermark" aria-hidden="true">READ.</div>
+
+</section>
+
+
+<!-- =========================
+     COLLECTION STATISTICS
+========================= -->
+<section class="catalog-stats" aria-label="Statistik koleksi buku">
+
+  <div class="stat-card">
+    <div class="stat-icon stat-blue" aria-hidden="true">
+      <span>▤</span>
+    </div>
+
+    <div>
+      <span class="stat-label">Judul buku</span>
+      <strong>{{ total_titles }}</strong>
+      <small>Koleksi perpustakaan</small>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon stat-gold" aria-hidden="true">
+      <span>▣</span>
+    </div>
+
+    <div>
+      <span class="stat-label">Total eksemplar</span>
+      <strong>{{ total_copies }}</strong>
+      <small>Seluruh stok buku</small>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon stat-green" aria-hidden="true">
+      <span>✓</span>
+    </div>
+
+    <div>
+      <span class="stat-label">Buku tersedia</span>
+      <strong>{{ available_copies }}</strong>
+      <small>{{ borrowed_copies }} sedang dipinjam</small>
+    </div>
+  </div>
+
+</section>
+
+
+<!-- =========================
+     BOOK CATALOG
+========================= -->
+<section class="catalog-section" id="book-catalog">
+
+  <div class="catalog-heading">
+    <div>
+      <span class="section-eyebrow">BOOK COLLECTION</span>
+      <h2>Jelajahi koleksi buku</h2>
+      <p>
+        Pilih buku yang ingin kamu baca dan mulai perjalanan belajarmu.
+      </p>
+    </div>
+
+    <span class="catalog-count">
+      {{ total_titles }} judul buku
+    </span>
+  </div>
+
+
+  <!-- SEARCH AND FILTER -->
+  <div class="catalog-toolbar">
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="10.8" cy="10.8" r="6.8"
+          stroke="currentColor" stroke-width="1.8"/>
+        <path d="M16 16L21 21"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"/>
+      </svg>
+
+      <input
+        type="search"
+        id="bookSearch"
+        placeholder="Cari judul buku atau nama penulis..."
+        aria-label="Cari buku"
+      >
+    </div>
+
+    <div class="catalog-filters" aria-label="Filter buku">
+
+      <button
+        type="button"
+        class="filter-btn active"
+        data-filter="all"
+        aria-pressed="true">
+        Semua buku
+      </button>
+
+      <button
+        type="button"
+        class="filter-btn"
+        data-filter="available"
+        aria-pressed="false">
+        Tersedia
+      </button>
+
+      <button
+        type="button"
+        class="filter-btn"
+        data-filter="unavailable"
+        aria-pressed="false">
+        Habis
+      </button>
+
+    </div>
+  </div>
+
+
+  <!-- BOOK GRID -->
+  <ul class="modern-shelf" id="bookGrid">
+
+    {% for b in books %}
+
+    <li
+      class="modern-book"
+      data-search="{{ (b.title ~ ' ' ~ b.author)|lower }}"
+      data-available="{{ 'yes' if b.available > 0 else 'no' }}"
+    >
+
+      <!-- BOOK COVER -->
+      <div class="book-cover cover-{{ loop.index0 % 6 }}">
+
+        <span class="cover-label">PERPUSKAMPUS</span>
+
+        <div class="cover-art" aria-hidden="true">
+          {% if loop.index0 % 3 == 0 %}
+            <span class="cover-symbol">✳</span>
+          {% elif loop.index0 % 3 == 1 %}
+            <span class="cover-symbol">◈</span>
+          {% else %}
+            <span class="cover-symbol">✦</span>
+          {% endif %}
+        </div>
+
+        <div class="cover-copy">
+          <span>KNOWLEDGE SERIES</span>
+          <strong>{{ b.title }}</strong>
+          <small>{{ b.author }}</small>
+        </div>
+
+        <span class="cover-number">
+          {{ "%02d"|format(loop.index) }}
+        </span>
+
+      </div>
+
+
+      <!-- BOOK DETAILS -->
+      <div class="modern-book-body">
+
+        <div class="book-information">
+          <h3>{{ b.title }}</h3>
+
+          <p class="modern-author">
+            Oleh {{ b.author }}
+          </p>
+        </div>
+
+
+        <!-- AVAILABILITY -->
+        <div class="book-availability">
+
+          {% if b.available > 0 %}
+
+            <span class="availability-dot available-dot"></span>
+
+            <span>
+              {{ b.available }} dari {{ b.stock_total }} tersedia
+            </span>
+
+          {% else %}
+
+            <span class="availability-dot unavailable-dot"></span>
+
+            <span class="unavailable-text">
+              Stok sedang habis
+            </span>
+
+          {% endif %}
+
+        </div>
+
+
+        <!-- STOCK PROGRESS -->
+        <div class="book-stock-progress">
+
+          <progress
+            class="stock-progress"
+            value="{{ b.available }}"
+            max="{{ b.stock_total if b.stock_total > 0 else 1 }}"
+            aria-label="Ketersediaan buku {{ b.title }}">
+          </progress>
+
+        </div>
+
+
+        <!-- BORROW FORM -->
+        <form
+          class="modern-borrow"
+          method="post"
+          action="{{ url_for('main.borrow') }}"
+        >
+
+          <input
+            type="hidden"
+            name="book_id"
+            value="{{ b.id }}"
+          >
+
+          <label
+            class="sr-only"
+            for="borrower-{{ b.id }}">
+            Nama peminjam untuk {{ b.title }}
+          </label>
+
+          <input
+            type="text"
+            id="borrower-{{ b.id }}"
+            name="borrower"
+            placeholder="Masukkan nama peminjam"
+            maxlength="60"
+            autocomplete="name"
+            required
+          >
+
+          <button
+            type="submit"
+            {% if b.available == 0 %}disabled{% endif %}
+          >
+            {% if b.available > 0 %}
+              Pinjam buku →
+            {% else %}
+              Stok habis
+            {% endif %}
+          </button>
+
+        </form>
+
+      </div>
+
+    </li>
+
+    {% else %}
+
+    <li class="catalog-empty">
+      <div class="empty-icon">▤</div>
+      <h3>Belum ada koleksi buku</h3>
+      <p>Koleksi buku belum tersedia di database.</p>
+    </li>
+
+    {% endfor %}
+
+  </ul>
+
+
+  <!-- EMPTY SEARCH RESULT -->
+  <div class="catalog-empty" id="emptySearch" hidden>
+
+    <div class="empty-icon">⌕</div>
+
+    <h3>Buku tidak ditemukan</h3>
+
+    <p>
+      Coba gunakan kata kunci atau filter yang berbeda.
+    </p>
+
+    <button
+      type="button"
+      id="resetSearch"
+      class="reset-search">
+      Tampilkan semua buku
+    </button>
+
+  </div>
+
+</section>
+
+
+<!-- =========================
+     INFORMATION BANNER
+========================= -->
+<section class="catalog-info">
+
+  <div class="info-icon">i</div>
+
+  <div>
+    <strong>Informasi peminjaman</strong>
+
+    <p>
+      Pilih buku yang tersedia, masukkan nama peminjam,
+      lalu tekan tombol Pinjam Buku untuk mencatat transaksi.
+      Pastikan nama peminjam sudah benar sebelum mengirim transaksi.
+    </p>
+  </div>
+
+</section>
+
+
+<!-- =========================
+     SEARCH AND FILTER SCRIPT
+========================= -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const search = document.getElementById("bookSearch");
+  const filters = document.querySelectorAll(".filter-btn");
+  const cards = document.querySelectorAll(".modern-book");
+  const empty = document.getElementById("emptySearch");
+  const grid = document.getElementById("bookGrid");
+  const reset = document.getElementById("resetSearch");
+
+  if (!search || !grid || !empty || !reset) return;
+
+  let currentFilter = "all";
+
+  function updateBooks() {
+
+    const keyword = search.value.toLowerCase().trim();
+    let visible = 0;
+
+    cards.forEach(function (card) {
+
+      const text = card.dataset.search || "";
+      const available = card.dataset.available === "yes";
+
+      const matchesSearch = text.includes(keyword);
+
+      const matchesFilter =
+        currentFilter === "all" ||
+        (currentFilter === "available" && available) ||
+        (currentFilter === "unavailable" && !available);
+
+      const show = matchesSearch && matchesFilter;
+
+      card.hidden = !show;
+
+      if (show) {
+        visible++;
+      }
+
+    });
+
+    empty.hidden = visible !== 0 || cards.length === 0;
+    grid.hidden = visible === 0 && cards.length > 0;
+
+  }
+
+  // SEARCH
+  search.addEventListener("input", updateBooks);
+
+  // FILTER
+  filters.forEach(function (button) {
+
+    button.addEventListener("click", function () {
+
+      currentFilter = button.dataset.filter;
+
+      filters.forEach(function (item) {
+
+        const active = item === button;
+
+        item.classList.toggle("active", active);
+
+        item.setAttribute(
+          "aria-pressed",
+          String(active)
+        );
+
+      });
+
+      updateBooks();
+
+    });
+
+  });
+
+  // RESET SEARCH
+  reset.addEventListener("click", function () {
+
+    search.value = "";
+    currentFilter = "all";
+
+    filters.forEach(function (item) {
+
+      const active = item.dataset.filter === "all";
+
+      item.classList.toggle("active", active);
+
+      item.setAttribute(
+        "aria-pressed",
+        String(active)
+      );
+
+    });
+
+    updateBooks();
+    search.focus();
+
+  });
+
+  updateBooks();
+
+});
+</script>
+
 {% endblock %}

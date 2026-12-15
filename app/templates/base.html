@@ -1,30 +1,259 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="id">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Peminjaman Buku{% endblock %}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#193953">
+  <meta name="description" content="PerpusKampus - Sistem Informasi Peminjaman Buku Perpustakaan Kampus">
+
+  <title>{% block title %}PerpusKampus{% endblock %} | PerpusKampus</title>
+
+  <!-- CSS UTAMA -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
 </head>
+
 <body>
-<header class="site-header">
-  <div class="inner">
-    <div class="topline">
-      <div class="brand">Perpustakaan Kampus<small>Peminjaman buku</small></div>
-      <span class="env env-{{ config.APP_ENV }}" title="Environment yang sedang berjalan">{{ config.APP_ENV }}</span>
+
+  <!-- =====================================
+       HEADER
+  ====================================== -->
+
+  <header class="site-header">
+
+    <div class="inner">
+
+      <!-- BRAND / LOGO -->
+      <div class="topline">
+
+        <a href="{{ url_for('main.catalog') }}" class="brand">
+
+          <!-- LOGO BUKU -->
+          <span class="brand-icon" aria-hidden="true">
+
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 5.5C6.5 4 9.5 5 12 7v14c-2.5-2-5.5-3-9-1.5v-14Z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+
+              <path
+                d="M21 5.5C17.5 4 14.5 5 12 7v14c2.5-2 5.5-3 9-1.5v-14Z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+            </svg>
+
+          </span>
+
+          <!-- BRAND NAME -->
+          <span class="brand-text">
+
+            <strong>
+              Perpus<span>Kampus</span>
+            </strong>
+
+            <small>
+              Digital Library &amp; Book Lending
+            </small>
+
+          </span>
+
+        </a>
+
+        <!-- INFORMASI SISTEM -->
+        <div class="header-right">
+
+          <span class="system-label">
+            LIBRARY SYSTEM
+          </span>
+
+          <span
+            class="env env-{{ config.APP_ENV }}"
+            title="Environment yang sedang berjalan"
+          >
+
+            <span class="env-dot"></span>
+
+            {{ config.APP_ENV }}
+
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <!-- =====================================
+           NAVIGATION
+      ====================================== -->
+
+      <nav class="tabs" aria-label="Menu utama">
+
+        <!-- KATALOG -->
+        <a
+          href="{{ url_for('main.catalog') }}"
+          {% if request.endpoint == 'main.catalog' %}aria-current="page"{% endif %}
+        >
+
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+
+            <path
+              d="M4 5.5C7 4.2 10 4.8 12 6.5V20C9.5 18.2 6.5 17.8 4 19V5.5Z"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            />
+
+            <path
+              d="M20 5.5C17 4.2 14 4.8 12 6.5V20C14.5 18.2 17.5 17.8 20 19V5.5Z"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            />
+
+          </svg>
+
+          <span>Katalog</span>
+
+        </a>
+
+
+        <!-- PEMINJAMAN -->
+        <a
+          href="{{ url_for('main.loans') }}"
+          {% if request.endpoint == 'main.loans' %}aria-current="page"{% endif %}
+        >
+
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+
+            <path
+              d="M7 4H17V20H7V4Z"
+              stroke="currentColor"
+              stroke-width="1.7"
+            />
+
+            <path
+              d="M10 8H14M10 12H14M10 16H14"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            />
+
+          </svg>
+
+          <span>Peminjaman</span>
+
+        </a>
+
+
+        <!-- RINGKASAN -->
+        <a
+          href="{{ url_for('main.summary_page') }}"
+          {% if request.endpoint == 'main.summary_page' %}aria-current="page"{% endif %}
+        >
+
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+
+            <path
+              d="M4 19V12M10 19V5M16 19V9M22 19V3"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+
+          </svg>
+
+          <span>Ringkasan</span>
+
+        </a>
+
+      </nav>
+
     </div>
-    <nav class="tabs" aria-label="Menu utama">
-      <a href="/" {% if request.endpoint == 'main.catalog' %}aria-current="page"{% endif %}>Katalog</a>
-      <a href="/loans" {% if request.endpoint == 'main.loans' %}aria-current="page"{% endif %}>Peminjaman</a>
-      <a href="/summary" {% if request.endpoint == 'main.summary_page' %}aria-current="page"{% endif %}>Ringkasan</a>
-    </nav>
-  </div>
-</header>
-<main>
-  {% if notice %}<div class="note" role="status">{{ notice }}</div>{% endif %}
-  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
-  {% block content %}{% endblock %}
-</main>
-<footer>Versi {{ config.APP_VERSION }} &middot; request_id {{ g.request_id }}</footer>
+
+  </header>
+
+
+  <!-- =====================================
+       MAIN CONTENT
+  ====================================== -->
+
+  <main>
+
+    <!-- NOTIFICATION BERHASIL -->
+    {% if notice %}
+
+      <div class="note" role="status">
+        {{ notice }}
+      </div>
+
+    {% endif %}
+
+
+    <!-- NOTIFICATION ERROR -->
+    {% if error %}
+
+      <div class="alert" role="alert">
+        {{ error }}
+      </div>
+
+    {% endif %}
+
+
+    <!-- KONTEN SETIAP HALAMAN -->
+    {% block content %}
+
+    {% endblock %}
+
+  </main>
+
+
+  <!-- =====================================
+       FOOTER
+  ====================================== -->
+
+  <footer>
+
+    <div class="footer-inner">
+
+      <!-- FOOTER BRAND -->
+      <div class="footer-brand">
+
+        <strong>PerpusKampus</strong>
+
+        <span>Digital Library System</span>
+
+      </div>
+
+
+      <!-- FOOTER INFORMATION -->
+      <div class="footer-info">
+
+        <span>
+          Versi {{ config.APP_VERSION }}
+        </span>
+
+        <span class="footer-separator">
+          •
+        </span>
+
+        <span>
+          Request ID: {{ g.request_id }}
+        </span>
+
+      </div>
+
+    </div>
+
+  </footer>
+
 </body>
+
 </html>

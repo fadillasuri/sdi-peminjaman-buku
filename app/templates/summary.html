@@ -1,25 +1,425 @@
+
 {% extends "base.html" %}
-{% block title %}Ringkasan - Peminjaman Buku{% endblock %}
+
+{% block title %}Dashboard | Perpustakaan Kampus{% endblock %}
+
 {% block content %}
+
 {% set pct = (s.pinjaman_aktif * 100 / s.stok_total) if s.stok_total else 0 %}
-<h1>Ringkasan</h1>
-<p class="lead">Kondisi koleksi saat ini, dihitung langsung dari data peminjaman.</p>
-<section class="panel" aria-labelledby="stok-judul">
-  <h2 id="stok-judul">Stok eksemplar</h2>
-  <p class="stock-line"><strong>{{ s.pinjaman_aktif }}</strong> dari <strong>{{ s.stok_total }}</strong> eksemplar sedang dipinjam.</p>
-  <div class="bar" role="img" aria-label="{{ s.pinjaman_aktif }} dipinjam, {{ s.stok_tersedia }} tersedia">
-    <div class="out" style="width: {{ pct }}%"></div>
+{% set available_pct = (s.stok_tersedia * 100 / s.stok_total) if s.stok_total else 0 %}
+
+{# ANALISIS KONDISI KETERSEDIAAN KOLEKSI #}
+{% if available_pct >= 75 %}
+  {% set stock_status = "Stok sangat mencukupi" %}
+  {% set stock_description = "Sebagian besar koleksi buku masih tersedia untuk dipinjam." %}
+{% elif available_pct >= 40 %}
+  {% set stock_status = "Stok cukup" %}
+  {% set stock_description = "Sebagian koleksi sedang dipinjam. Pantau ketersediaan buku." %}
+{% else %}
+  {% set stock_status = "Stok perlu diperhatikan" %}
+  {% set stock_description = "Sebagian besar koleksi sedang tidak tersedia. Perhatikan pengelolaan stok." %}
+{% endif %}
+
+
+<!-- =========================
+     DASHBOARD HEADER
+========================= -->
+<section class="dashboard-header">
+
+  <div>
+    <span class="section-eyebrow">LIBRARY ANALYTICS</span>
+
+    <h1>Dashboard ringkasan</h1>
+
+    <p>
+      Pantau kondisi koleksi buku dan aktivitas peminjaman
+      perpustakaan secara keseluruhan.
+    </p>
   </div>
-  <div class="legend">
-    <span><i style="background: var(--brass)"></i>Dipinjam</span>
-    <span><i style="background: var(--ok)"></i>Tersedia</span>
-  </div>
-  <dl class="facts">
-    <dt>Judul di katalog</dt><dd>{{ s.judul }}</dd>
-    <dt>Total eksemplar</dt><dd>{{ s.stok_total }}</dd>
-    <dt>Sedang dipinjam</dt><dd>{{ s.pinjaman_aktif }}</dd>
-    <dt>Tersedia untuk dipinjam</dt><dd>{{ s.stok_tersedia }}</dd>
-    <dt>Sudah dikembalikan</dt><dd>{{ s.sudah_kembali }}</dd>
-  </dl>
+
+  <a href="{{ url_for('main.catalog') }}" class="hero-button">
+    ← Lihat katalog
+  </a>
+
 </section>
+
+
+<!-- =========================
+     STATISTICS CARDS
+========================= -->
+<section class="dashboard-stats" aria-label="Statistik perpustakaan">
+
+  <!-- TOTAL TITLES -->
+  <article class="dashboard-card">
+
+    <div class="dashboard-card-top">
+
+      <div class="stat-icon stat-blue" aria-hidden="true">
+        ▤
+      </div>
+
+      <span class="dashboard-card-label">KOLEKSI</span>
+
+    </div>
+
+    <span class="stat-label">Judul buku</span>
+
+    <strong class="dashboard-number">
+      {{ s.judul }}
+    </strong>
+
+    <small>Total judul dalam katalog</small>
+
+  </article>
+
+
+  <!-- TOTAL STOCK -->
+  <article class="dashboard-card">
+
+    <div class="dashboard-card-top">
+
+      <div class="stat-icon stat-gold" aria-hidden="true">
+        ▣
+      </div>
+
+      <span class="dashboard-card-label">INVENTARIS</span>
+
+    </div>
+
+    <span class="stat-label">Total eksemplar</span>
+
+    <strong class="dashboard-number">
+      {{ s.stok_total }}
+    </strong>
+
+    <small>Seluruh stok buku</small>
+
+  </article>
+
+
+  <!-- AVAILABLE BOOKS -->
+  <article class="dashboard-card">
+
+    <div class="dashboard-card-top">
+
+      <div class="stat-icon stat-green" aria-hidden="true">
+        ✓
+      </div>
+
+      <span class="dashboard-card-label">TERSEDIA</span>
+
+    </div>
+
+    <span class="stat-label">Buku tersedia</span>
+
+    <strong class="dashboard-number">
+      {{ s.stok_tersedia }}
+    </strong>
+
+    <small>Siap dipinjam pengguna</small>
+
+  </article>
+
+
+  <!-- ACTIVE LOANS -->
+  <article class="dashboard-card">
+
+    <div class="dashboard-card-top">
+
+      <div class="stat-icon stat-orange" aria-hidden="true">
+        ↗
+      </div>
+
+      <span class="dashboard-card-label">AKTIVITAS</span>
+
+    </div>
+
+    <span class="stat-label">Sedang dipinjam</span>
+
+    <strong class="dashboard-number">
+      {{ s.pinjaman_aktif }}
+    </strong>
+
+    <small>Menunggu pengembalian</small>
+
+  </article>
+
+</section>
+
+
+<!-- =========================
+     ANALYTICS SECTION
+========================= -->
+<section class="dashboard-grid">
+
+  <!-- STOCK ANALYTICS -->
+  <article class="dashboard-panel stock-panel">
+
+    <div class="dashboard-panel-heading">
+
+      <div>
+        <span class="section-eyebrow">STOCK ANALYTICS</span>
+
+        <h2>Komposisi stok buku</h2>
+
+        <p>
+          Perbandingan buku tersedia dan sedang dipinjam.
+        </p>
+      </div>
+
+      <span class="dashboard-total">
+        {{ s.stok_total }} eksemplar
+      </span>
+
+    </div>
+
+
+    <!-- STOCK CHART -->
+    <div class="stock-chart">
+
+      <div class="stock-chart-center">
+
+        <strong>
+          {{ "%.1f"|format(pct) }}%
+        </strong>
+
+        <span>Dipinjam</span>
+
+      </div>
+
+
+      <!-- PROGRESS BAR -->
+      <div
+        class="stock-chart-bar"
+        role="img"
+        aria-label="Dari {{ s.stok_total }} eksemplar, {{ s.pinjaman_aktif }} sedang dipinjam dan {{ s.stok_tersedia }} tersedia."
+      >
+
+        <progress
+          class="dashboard-progress"
+          value="{{ s.pinjaman_aktif }}"
+          max="{{ s.stok_total if s.stok_total > 0 else 1 }}"
+        >
+          {{ pct }}%
+        </progress>
+
+      </div>
+
+
+      <!-- STOCK LEGEND -->
+      <div class="stock-legend">
+
+        <!-- AVAILABLE -->
+        <div class="stock-legend-item">
+
+          <span class="legend-dot legend-available"></span>
+
+          <div>
+            <strong>{{ s.stok_tersedia }}</strong>
+            <span>Buku tersedia</span>
+          </div>
+
+          <small>
+            {{ "%.1f"|format(available_pct) }}%
+          </small>
+
+        </div>
+
+
+        <!-- BORROWED -->
+        <div class="stock-legend-item">
+
+          <span class="legend-dot legend-borrowed"></span>
+
+          <div>
+            <strong>{{ s.pinjaman_aktif }}</strong>
+            <span>Sedang dipinjam</span>
+          </div>
+
+          <small>
+            {{ "%.1f"|format(pct) }}%
+          </small>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </article>
+
+
+  <!-- COLLECTION OVERVIEW -->
+  <article class="dashboard-panel">
+
+    <div class="dashboard-panel-heading">
+
+      <div>
+        <span class="section-eyebrow">COLLECTION OVERVIEW</span>
+
+        <h2>Detail koleksi</h2>
+
+        <p>
+          Informasi inventaris perpustakaan.
+        </p>
+      </div>
+
+    </div>
+
+
+    <!-- COLLECTION DETAILS -->
+    <div class="collection-details">
+
+      <div class="collection-row">
+        <span>Judul buku dalam katalog</span>
+        <strong>{{ s.judul }}</strong>
+      </div>
+
+      <div class="collection-row">
+        <span>Total seluruh eksemplar</span>
+        <strong>{{ s.stok_total }}</strong>
+      </div>
+
+      <div class="collection-row">
+        <span>Stok tersedia</span>
+        <strong class="text-green">
+          {{ s.stok_tersedia }}
+        </strong>
+      </div>
+
+      <div class="collection-row">
+        <span>Stok sedang dipinjam</span>
+        <strong class="text-gold">
+          {{ s.pinjaman_aktif }}
+        </strong>
+      </div>
+
+      <div class="collection-row">
+        <span>Sudah dikembalikan</span>
+        <strong>{{ s.sudah_kembali }}</strong>
+      </div>
+
+    </div>
+
+
+    <!-- HISTORY LINK -->
+    <a
+      href="{{ url_for('main.loans') }}"
+      class="dashboard-link"
+    >
+      Lihat riwayat peminjaman →
+    </a>
+
+  </article>
+
+</section>
+
+
+<!-- =========================
+     NEW FEATURE:
+     STOCK AVAILABILITY ANALYSIS
+========================= -->
+<section class="dashboard-panel" style="margin-top: 24px;">
+
+  <div class="dashboard-panel-heading">
+
+    <div>
+      <span class="section-eyebrow">NEW FEATURE · STOCK MONITORING</span>
+
+      <h2>Analisis ketersediaan stok</h2>
+
+      <p>
+        Evaluasi kondisi koleksi berdasarkan jumlah buku yang tersedia.
+      </p>
+    </div>
+
+  </div>
+
+
+  <div style="padding: 20px 0;">
+
+    <!-- AVAILABILITY PERCENTAGE -->
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+
+      <div>
+        <span class="stat-label">Persentase ketersediaan buku</span>
+
+        <strong style="display: block; font-size: 2.2rem; color: #1c4057;">
+          {{ "%.1f"|format(available_pct) }}%
+        </strong>
+      </div>
+
+      <div style="text-align: right;">
+
+        <strong>
+          {{ s.stok_tersedia }} / {{ s.stok_total }}
+        </strong>
+
+        <small style="display: block; color: #82909b;">
+          Eksemplar tersedia
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- AVAILABILITY PROGRESS BAR -->
+<div style="margin-top: 18px;">
+
+  <progress
+    class="dashboard-progress"
+    value="{{ s.stok_tersedia }}"
+    max="{{ s.stok_total if s.stok_total > 0 else 1 }}"
+    aria-label="Persentase ketersediaan stok"
+  >
+    {{ available_pct }}%
+  </progress>
+
+</div>
+
+
+    <!-- STOCK STATUS -->
+    <div style="margin-top: 20px; padding: 16px; background: #f1f6f8; border-radius: 12px;">
+
+      <strong style="color: #1c4057;">
+        {{ stock_status }}
+      </strong>
+
+      <p style="margin: 6px 0 0; color: #71808d;">
+        {{ stock_description }}
+      </p>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- =========================
+     DASHBOARD INFORMATION
+========================= -->
+<section class="catalog-info">
+
+  <div class="info-icon" aria-hidden="true">
+    i
+  </div>
+
+  <div>
+
+    <strong>Informasi dashboard</strong>
+
+    <p>
+      Seluruh angka pada dashboard dihitung berdasarkan data
+      koleksi dan transaksi peminjaman yang tersimpan dalam
+      database. Perubahan status peminjaman akan memengaruhi
+      jumlah stok tersedia. Jumlah pengembalian menunjukkan
+      total transaksi yang telah selesai.
+    </p>
+
+  </div>
+
+</section>
+
 {% endblock %}

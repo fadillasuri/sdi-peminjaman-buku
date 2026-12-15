@@ -1,9 +1,37 @@
+
+# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+# Virtual environment
 .venv/
+venv/
+env/
+
+# Environment / secret files
 .env
+.env.*
+!.env.example
+
+# Database
 data/
 *.db
+*.sqlite
+*.sqlite3
+
+# Pytest
 .pytest_cache/
-.env.staging
-.env.prod
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

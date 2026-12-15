@@ -1,35 +1,452 @@
+
 {% extends "base.html" %}
-{% block title %}Peminjaman - Peminjaman Buku{% endblock %}
+
+{% block title %}Daftar Peminjaman | Perpustakaan Kampus{% endblock %}
+
 {% block content %}
-<h1>Daftar peminjaman</h1>
-<p class="lead">Semua catatan peminjaman, terbaru di atas. Waktu ditampilkan dalam UTC.</p>
-<div class="table-wrap">
-{% if loans %}
-<table>
-  <thead>
-    <tr><th>Buku</th><th>Peminjam</th><th>Dipinjam</th><th>Dikembalikan</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr>
-  </thead>
-  <tbody>
-  {% for l in loans %}
-    <tr>
-      <td><span class="title">{{ l.title }}</span></td>
-      <td data-label="Peminjam">{{ l.borrower }}</td>
-      <td data-label="Dipinjam">{{ l.borrowed_at[:16].replace('T', ' ') }}</td>
-      <td data-label="Dikembalikan">{{ l.returned_at[:16].replace('T', ' ') if l.returned_at else '-' }}</td>
-      <td><span class="badge {{ l.status }}">{{ 'Dipinjam' if l.status == 'active' else 'Dikembalikan' }}</span></td>
-      <td class="act">
-        {% if l.status == 'active' %}
-        <form method="post" action="/loans/{{ l.id }}/return">
-          <button type="submit" class="ghost">Kembalikan</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <div class="empty">Belum ada peminjaman. <a href="/">Pilih buku di Katalog</a> untuk memulai.</div>
-{% endif %}
-</div>
+
+{% set active_count = loans|selectattr('status', 'equalto', 'active')|list|length %}
+{% set returned_count = loans|selectattr('status', 'equalto', 'returned')|list|length %}
+{% set total_loans = loans|length %}
+
+<!-- =========================
+     PAGE HEADER
+========================= -->
+<section class="dashboard-header loan-page-header">
+
+  <div>
+    <span class="section-eyebrow">LIBRARY TRANSACTIONS</span>
+    <h1>Daftar peminjaman</h1>
+
+    <p class="lead">
+      Pantau seluruh aktivitas peminjaman dan pengembalian
+      buku di perpustakaan kampus.
+    </p>
+  </div>
+
+  <a href="{{ url_for('main.catalog') }}" class="hero-button">
+    <span aria-hidden="true">←</span>
+    Kembali ke katalog
+  </a>
+
+</section>
+
+
+<!-- =========================
+     LOAN STATISTICS
+========================= -->
+<section class="catalog-stats loan-stats" aria-label="Statistik transaksi">
+
+  <div class="stat-card">
+
+    <div class="stat-icon stat-blue" aria-hidden="true">
+      <span>▤</span>
+    </div>
+
+    <div>
+      <span class="stat-label">Total transaksi</span>
+      <strong>{{ total_loans }}</strong>
+      <small>Seluruh catatan peminjaman</small>
+    </div>
+
+  </div>
+
+
+  <div class="stat-card">
+
+    <div class="stat-icon stat-gold" aria-hidden="true">
+      <span>↗</span>
+    </div>
+
+    <div>
+      <span class="stat-label">Sedang dipinjam</span>
+      <strong>{{ active_count }}</strong>
+      <small>Menunggu pengembalian</small>
+    </div>
+
+  </div>
+
+
+  <div class="stat-card">
+
+    <div class="stat-icon stat-green" aria-hidden="true">
+      <span>✓</span>
+    </div>
+
+    <div>
+      <span class="stat-label">Sudah dikembalikan</span>
+      <strong>{{ returned_count }}</strong>
+      <small>Transaksi selesai</small>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- =========================
+     LOAN HISTORY
+========================= -->
+<section class="catalog-section loan-history">
+
+  <div class="catalog-heading">
+
+    <div>
+      <span class="section-eyebrow">TRANSACTION HISTORY</span>
+
+      <h2>Riwayat peminjaman</h2>
+
+      <p>
+        Daftar transaksi peminjaman dan pengembalian buku.
+        Transaksi terbaru ditampilkan terlebih dahulu.
+      </p>
+    </div>
+
+    <span class="catalog-count">
+      {{ total_loans }} transaksi
+    </span>
+
+  </div>
+
+
+  {% if loans %}
+
+  <div class="table-wrap loan-table-wrap">
+
+    <table class="loan-table">
+
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Informasi buku</th>
+          <th>Peminjam</th>
+          <th>Tanggal pinjam</th>
+          <th>Tanggal kembali</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+
+
+      <tbody>
+
+        {% for l in loans %}
+
+        <tr>
+
+          <!-- NUMBER -->
+          <td class="loan-number">
+            {{ loop.index }}
+          </td>
+
+
+          <!-- BOOK INFORMATION -->
+          <td>
+            <span class="title loan-book-title">
+              {{ l.title }}
+            </span>
+            <small class="loan-book-caption">
+              Koleksi PerpusKampus
+            </small>
+          </td>
+
+
+          <!-- BORROWER -->
+          <td data-label="Peminjam">
+            <span class="loan-borrower">
+              {{ l.borrower }}
+            </span>
+          </td>
+
+
+          <!-- BORROW DATE -->
+          <td data-label="Tanggal pinjam">
+            <span class="loan-date">
+              {{ l.borrowed_at[:16].replace('T', ' ') }}
+            </span>
+          </td>
+
+
+          <!-- RETURN DATE -->
+          <td data-label="Tanggal kembali">
+
+            {% if l.returned_at %}
+
+              <span class="loan-date">
+                {{ l.returned_at[:16].replace('T', ' ') }}
+              </span>
+
+            {% else %}
+
+              <span class="loan-pending-date">
+                Belum kembali
+              </span>
+
+            {% endif %}
+
+          </td>
+
+
+          <!-- STATUS -->
+          <td data-label="Status">
+
+            {% if l.status == 'active' %}
+
+              <span class="badge active">
+                <span aria-hidden="true">●</span>
+                Dipinjam
+              </span>
+
+            {% else %}
+
+              <span class="badge returned">
+                <span aria-hidden="true">✓</span>
+                Dikembalikan
+              </span>
+
+            {% endif %}
+
+          </td>
+
+
+          <!-- ACTION -->
+          <td data-label="Aksi">
+
+            {% if l.status == 'active' %}
+
+              <form
+                method="post"
+                action="{{ url_for('main.give_back', loan_id=l.id) }}"
+                onsubmit="return confirm('Apakah buku ini sudah diterima kembali oleh perpustakaan?')"
+              >
+
+                <button
+                  type="submit"
+                  class="ghost return-button"
+                >
+                  Kembalikan
+                </button>
+
+              </form>
+
+            {% else %}
+
+              <span class="completed-label">
+                <span aria-hidden="true">✓</span>
+                Selesai
+              </span>
+
+            {% endif %}
+
+          </td>
+
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+
+  {% else %}
+
+
+  <!-- =========================
+       EMPTY STATE
+  ========================= -->
+  <div class="catalog-empty loan-empty">
+
+    <div class="empty-icon">▤</div>
+
+    <h3>Belum ada transaksi peminjaman</h3>
+
+    <p>
+      Belum ada buku yang dipinjam.
+      Silakan pilih koleksi buku untuk memulai transaksi.
+    </p>
+
+    <a
+      href="{{ url_for('main.catalog') }}"
+      class="hero-button"
+    >
+      Jelajahi koleksi buku →
+    </a>
+
+  </div>
+
+  {% endif %}
+
+</section>
+
+
+<!-- =========================
+     RETURN INFORMATION
+========================= -->
+<section class="catalog-info loan-information">
+
+  <div class="info-icon" aria-hidden="true">
+    i
+  </div>
+
+  <div>
+
+    <strong>Informasi pengembalian buku</strong>
+
+    <p>
+      Gunakan tombol Kembalikan setelah buku diterima kembali
+      oleh perpustakaan. Setelah transaksi berhasil, status
+      akan berubah menjadi Dikembalikan dan stok buku
+      akan diperbarui secara otomatis.
+    </p>
+
+    <p class="loan-time-note">
+      Waktu transaksi ditampilkan dalam UTC.
+    </p>
+
+  </div>
+
+</section>
+
+
+<!-- =========================
+     LOAN PAGE STYLES
+========================= -->
+<style>
+
+.loan-page-header {
+  margin-bottom: 30px;
+}
+
+.loan-page-header .lead {
+  margin-bottom: 0;
+}
+
+.loan-page-header > .hero-button {
+  flex-shrink: 0;
+}
+
+.loan-stats {
+  margin-bottom: 55px;
+}
+
+.loan-history {
+  margin-bottom: 35px;
+}
+
+.loan-table-wrap {
+  overflow-x: auto;
+}
+
+.loan-table {
+  min-width: 1050px;
+}
+
+.loan-table th {
+  white-space: nowrap;
+}
+
+.loan-table td {
+  vertical-align: middle;
+}
+
+.loan-number {
+  color: var(--muted);
+  width: 60px;
+}
+
+.loan-book-title {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.loan-book-caption {
+  display: block;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.loan-borrower {
+  font-weight: 600;
+  color: #526174;
+}
+
+.loan-date {
+  white-space: nowrap;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.loan-pending-date {
+  color: var(--muted);
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.loan-table .act form,
+.loan-table td form {
+  margin: 0;
+}
+
+.return-button {
+  min-width: 125px;
+  background: #ffffff;
+  border-color: #dce5ed;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.return-button:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.completed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.loan-information {
+  margin-top: 30px;
+}
+
+.loan-time-note {
+  font-size: .78rem;
+  opacity: .85;
+}
+
+.loan-empty {
+  padding: 65px 25px;
+}
+
+@media (max-width: 700px) {
+
+  .loan-page-header {
+    align-items: flex-start;
+  }
+
+  .loan-page-header > .hero-button {
+    width: fit-content;
+  }
+
+  .loan-stats {
+    margin-bottom: 38px;
+  }
+
+  .loan-history .catalog-heading {
+    align-items: flex-start;
+  }
+
+}
+
+</style>
+
 {% endblock %}
