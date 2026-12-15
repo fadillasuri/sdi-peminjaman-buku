@@ -32,27 +32,43 @@ jobs:
         env:
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: |
+          $ErrorActionPreference = "Continue"
+          $PSNativeCommandUseErrorActionPreference = $false
+
           $invalidImage = "ghcr.io/fadillasuri/sdi-peminjaman-buku:rollback-test-invalid"
 
-          Write-Host "=== Memulai pengujian rollback staging ==="
+          Write-Host "=== MEMULAI PENGUJIAN ROLLBACK STAGING ==="
           Write-Host "Image uji: $invalidImage"
 
-          $output = & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 `
+          $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 `
             -Target staging `
             -Image $invalidImage `
             -ExpectedVersion "rollback-test" 2>&1 | Out-String
 
-          Write-Host $output
+          $deployExitCode = $LASTEXITCODE
 
-          if ($LASTEXITCODE -eq 0) {
-            throw "Pengujian tidak sesuai skenario: image invalid justru berhasil di-deploy."
+          Write-Host "=== HASIL PROSES DEPLOYMENT ==="
+          Write-Host $output
+          Write-Host "Exit code deployment: $deployExitCode"
+
+          if ($deployExitCode -eq 0) {
+            throw "Pengujian tidak valid: image uji seharusnya gagal di-deploy."
           }
 
           if ($output -notmatch "ROLLBACK OK:") {
-            throw "Rollback tidak berhasil. Periksa log deployment."
+            throw "ROLLBACK GAGAL: pesan ROLLBACK OK tidak ditemukan."
           }
 
+          Write-Host "=== ROLLBACK BERHASIL, MEMERIKSA STAGING ==="
+
+          $ErrorActionPreference = "Stop"
+
           $envFile = "C:\perpus-deploy\.env.staging"
+
+          if (-not (Test-Path $envFile)) {
+            throw "File konfigurasi staging tidak ditemukan."
+          }
+
           $portLine = Select-String -Path $envFile -Pattern '^HOST_PORT=(\d+)\s*$'
 
           if (-not $portLine) {
@@ -60,9 +76,9 @@ jobs:
           }
 
           $port = $portLine.Matches[0].Groups[1].Value
-          $result = Invoke-RestMethod "http://localhost:$port/version"
+          $result = Invoke-RestMethod "http://localhost:$port/version" -TimeoutSec 10
 
-          Write-Host "=== Verifikasi setelah rollback ==="
+          Write-Host "=== VERIFIKASI SETELAH ROLLBACK ==="
           Write-Host "Versi aktif: $($result.version)"
           Write-Host "Commit aktif: $($result.commit)"
           Write-Host "Environment: $($result.environment)"
@@ -75,4 +91,11 @@ jobs:
             throw "Environment bukan staging."
           }
 
+          if ($result.commit -ne "cab9324") {
+            throw "Commit staging tidak sesuai dengan commit versi 1.2.0."
+          }
+
+          Write-Host "=========================================="
           Write-Host "ROLLBACK TEST BERHASIL"
+          Write-Host "Staging berhasil dipulihkan ke versi 1.2.0"
+          Write-Host "=========================================="
